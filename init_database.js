@@ -158,5 +158,5 @@ db.shipments.createIndex({ customerId: 1 });
 db.shipmentEvents.createIndex({ shipmentId: 1, timestamp: -1 });
 db.locations.createIndex({ coordinates: '2dsphere' });
 
-// Note: The shipments collection intentionally does not yet include a focused index
-// tailored to the main listing and filtering pattern, leaving room for optimization.
+db.shipments.createIndex({ updatedAt: -1, _id: -1 });
+db.shipments.createIndex({ status: 1, updatedAt: -1, _id: -1 });

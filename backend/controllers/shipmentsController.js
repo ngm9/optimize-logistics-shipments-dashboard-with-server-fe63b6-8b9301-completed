@@ -1,49 +1,41 @@
 const shipmentService = require('../services/shipmentService');
 
-// Controller for listing shipments.
-// Currently delegates to a service that loads all shipments into memory
-// and performs basic transformations before returning them.
-// This approach does not scale well as data volume grows.
+const statuses = new Set(['pending', 'in_transit', 'delivered', 'cancelled']);
+
+function badRequest(message) {
+  return Object.assign(new Error(message), { status: 400 });
+}
+
+function positiveInteger(value, fallback, name) {
+  if (value === undefined) return fallback;
+  if (typeof value !== 'string' || !/^[1-9]\d*$/.test(value) ||
+      !Number.isSafeInteger(Number(value))) {
+    throw badRequest(`${name} must be a positive safe integer`);
+  }
+  return Number(value);
+}
 
 async function listShipments(req, res, next) {
   try {
-    const { status, page, limit } = req.query;
-
-    // Query parameters are accepted but not yet used for efficient
-    // server-side pagination or filtering. The current behavior
-    // always returns the full shipments list.
-
-    const shipments = await shipmentService.fetchAllShipments();
-
-    // Basic in-memory filtering based on status, if provided.
-    let filtered = shipments;
-    if (status) {
-      filtered = shipments.filter((s) => s.status === status);
+    const page = positiveInteger(req.query.page, 1, 'page');
+    const limit = positiveInteger(req.query.limit, 1000, 'limit');
+    const status = req.query.status;
+    if (limit > 1000) throw badRequest('limit must not exceed 1000');
+    if (!Number.isSafeInteger((page - 1) * limit)) {
+      throw badRequest('page offset is too large');
+    }
+    if (status !== undefined && (typeof status !== 'string' ||
+        (status !== '' && !statuses.has(status)))) {
+      throw badRequest('status must be pending, in_transit, delivered, or cancelled');
     }
 
-    // Basic in-memory pagination (for demonstration only);
-    // this is inefficient on large collections and should be
-    // replaced with a more scalable approach.
-    let pageNumber = parseInt(page, 10) || 1;
-    let pageSize = parseInt(limit, 10) || filtered.length;
-    if (pageNumber < 1) pageNumber = 1;
-    if (pageSize < 1) pageSize = filtered.length;
-
-    const start = (pageNumber - 1) * pageSize;
-    const end = start + pageSize;
-    const pageItems = filtered.slice(start, end);
-
-    res.json({
-      total: filtered.length,
-      page: pageNumber,
-      limit: pageSize,
-      items: pageItems
-    });
+    res.locals.pagination = { page, limit, status: status || null };
+    const result = await shipmentService.listShipments({ page, limit, status }, res.locals.timings);
+    res.locals.itemCount = result.items.length;
+    res.json({ total: result.total, page, limit, items: result.items });
   } catch (err) {
     next(err);
   }
 }
 
-module.exports = {
-  listShipments
-};
+module.exports = { listShipments };

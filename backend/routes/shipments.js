@@ -3,8 +3,7 @@ const router = express.Router();
 
 const shipmentsController = require('../controllers/shipmentsController');
 
-// Current implementation returns all shipments without pagination or filtering.
-// This route is the primary target for improvement.
+// Validated, database-backed pagination and status filtering.
 router.get('/', shipmentsController.listShipments);
 
 module.exports = router;

@@ -16,12 +16,14 @@ const shipmentSchema = new Schema(
     priority: { type: String, enum: ['normal', 'high'], default: 'normal' }
   },
   {
-    collection: 'shipments'
+    collection: 'shipments',
+    // The seed owns pre-existing lookup indexes; create only listing indexes at startup.
+    autoIndex: false
   }
 );
 
-// Existing index focused on trackingNumber for lookups.
-// Listing and filtering performance can be further optimized.
-shipmentSchema.index({ trackingNumber: 1 });
+// Match the deterministic listing order with and without a status filter.
+shipmentSchema.index({ updatedAt: -1, _id: -1 });
+shipmentSchema.index({ status: 1, updatedAt: -1, _id: -1 });
 
 module.exports = mongoose.model('Shipment', shipmentSchema);

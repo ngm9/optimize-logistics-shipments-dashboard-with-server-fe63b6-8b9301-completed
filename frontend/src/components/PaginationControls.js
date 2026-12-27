@@ -1,13 +1,13 @@
 import React from 'react';
 
-function PaginationControls({ page, total, limit, onPageChange }) {
-  const totalPages = limit > 0 ? Math.ceil(total / limit) : 1;
+function PaginationControls({ page, total, limit, disabled = false, onPageChange }) {
+  const totalPages = Math.max(1, Math.ceil(total / limit));
 
   return (
-    <div style={{ marginTop: '1rem' }}>
+    <nav aria-label="Shipment pagination" style={{ marginTop: '1rem' }}>
       <button
         onClick={() => onPageChange(page - 1)}
-        disabled={page <= 1}
+        disabled={disabled || page <= 1}
       >
         Prev
       </button>
@@ -16,11 +16,11 @@ function PaginationControls({ page, total, limit, onPageChange }) {
       </span>
       <button
         onClick={() => onPageChange(page + 1)}
-        disabled={page >= totalPages}
+        disabled={disabled || page >= totalPages}
       >
         Next
       </button>
-    </div>
+    </nav>
   );
 }
 

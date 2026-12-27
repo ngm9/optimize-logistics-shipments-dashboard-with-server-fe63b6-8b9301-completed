@@ -27,4 +27,4 @@ function ShipmentsTable({ shipments }) {
   );
 }
 
-export default ShipmentsTable;
+export default React.memo(ShipmentsTable);
